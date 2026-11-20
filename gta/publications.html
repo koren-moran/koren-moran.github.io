@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Publications by Moran Koren — journal articles, working papers, and refereed conference proceedings." />
+  <title>Publications – Moran Koren (open-world edition)</title>
+  <link rel="canonical" href="https://koren-moran.github.io/publications.html" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+
+  <!-- Open Graph / Twitter: without these, every shared link renders as a bare URL -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Moran Koren" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Publications – Moran Koren" />
+  <meta property="og:description" content="Publications by Moran Koren — journal articles, working papers, and refereed conference proceedings." />
+  <meta property="og:url" content="https://koren-moran.github.io/gta/publications.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Publications – Moran Koren" />
+  <meta name="twitter:description" content="Publications by Moran Koren — journal articles, working papers, and refereed conference proceedings." />
+  <!-- Font Configuration -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Master Stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="gta.css?v=1" />
+  <meta http-equiv="refresh" content="0; url=index.html#research" />
+  <script>
+    // Preserve the old tab deep-links (#panel-working etc.) as filter presets.
+    var h = (location.hash || '').replace('#panel-', '#');
+    location.replace('index.html#research' + (h && h !== '#research' ? h.replace('#', '') : ''));
+  </script>
+</head>
+<body>
+  <div class="gta-switch"><span>Open-world edition</span><a href="../publications.html">Regular version of this page &rarr;</a></div>
+  <div class="editorial-card">
+    <p class="body-text">Publications now live on the <a href="index.html#research">home page</a>.</p>
+  </div>
+  <p class="gta-note">An unofficial homage to open-world games. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. The research is real: <a href="../publications.html">regular version of this page</a>.</p>
+  <div id="cheat" role="status" aria-live="polite"></div>
+  <script>
+    (function () {
+      var loader = document.getElementById('loader');
+      if (loader) { var hide = function () { loader.classList.add('gone'); }; loader.addEventListener('click', hide); setTimeout(hide, 1500); }
+      var clock = document.getElementById('clock');
+      if (clock) {
+        var tick = function () { try { clock.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(new Date()); } catch (e) {} };
+        tick(); setInterval(tick, 30000);
+      }
+      var typed = '', cheat = document.getElementById('cheat');
+      document.addEventListener('keydown', function (ev) {
+        if (!ev.key || ev.key.length !== 1) return;
+        typed = (typed + ev.key.toLowerCase()).slice(-4);
+        if (typed === 'nash') { cheat.textContent = 'Cheat activated: equilibrium found'; cheat.classList.add('on'); setTimeout(function () { cheat.classList.remove('on'); }, 2600); }
+      });
+    })();
+  </script>
+</body>
+</html>
