@@ -216,6 +216,12 @@
             </td>
           </tr>
           <tr>
+            <td class="date-cell" data-datetime="2026-12-21">Dec 21, 2026</td>
+            <td class="content-cell">
+              Two papers accepted at <strong>AAMAS 2027</strong>! <em>Goldstein Equilibrium for Two-Player Lipschitz Games: Theory and Certification</em>, with <strong>Ayal Taitler</strong>, will appear in the main Proceedings, and <em>Information Aggregation and Strategic Urgency in Common Value Markets: Experiment and Analysis</em>, with <strong>Yuval Peled</strong>, will appear in the Findings of AAMAS. Congratulations to Yuval on a first paper, based on the M.Sc. thesis! AAMAS received a record 3,245 submissions this year; 15.5% were accepted to the Proceedings and 18.7% to the Findings.
+            </td>
+          </tr>
+          <tr>
             <td class="date-cell" data-datetime="2026-12-18">Dec 18, 2026</td>
             <td class="content-cell">
               Congratulations to <a href="https://www.linkedin.com/in/oriya-sheetrit-447468273/" target="_blank" rel="noopener"><strong>Oriya Sheetrit</strong></a> and <strong>Din Amir</strong> on successfully defending their M.Sc. theses! Oriya's thesis (with Shahaf Shperberg) developed fairness-constrained multi-agent reinforcement learning, and Din's ran large-scale online experiments on strategic behavior in crowdfunding, with results published at <strong>WINE 2025</strong>. Oriya is now a Data Scientist at SpeakCare. Wishing them both continued success in their next chapters.
@@ -681,7 +687,7 @@
               <div class="paper-toggles">
               <details class="paper-answer">
                 <summary>Show a short answer</summary>
-                <p>It depends on the tails of private beliefs, not on whether signals are bounded. Learning fails exactly when margins vanish, that is, when extreme private beliefs have density approaching zero. Strategic pricing overturns the textbook link between bounded signals and herding, and more informative signals need not help once prices adjust.</p>
+                <p>With strategic pricing by myopic firms, the market can learn which product is better even when private signals are bounded, provided the margins vanish. With bounded signals and nonvanishing margins, learning fails. The paper also shows that learning with bounded signals and vanishing margins holds for forward-looking firms in pure Markov equilibria, and in all Markov equilibria under additional conditions on how informative the signals are.</p>
               </details>
               <details class="paper-more">
                 <summary>Show summary</summary>
@@ -745,27 +751,7 @@
           </li>
           <li class="paper" data-group="working">
             <div class="paper-main">
-              <p class="paper-cite">Peled, Y., &amp; Koren, M. "Information Aggregation and Strategic Urgency in Common Value Markets: Experiment and Analysis". (Submitted to <em>AAMAS 2027</em>).</p>
-              <p class="paper-q">When competitors race to act on an item of common but uncertain value, how much information do they sacrifice for speed?</p>
-              <div class="paper-toggles">
-              <details class="paper-answer">
-                <summary>Show a short answer</summary>
-                <p>We model competition in common-value markets, derive the equilibrium trade-off between urgency and accuracy, and test it in a large online experiment that measures decision speed and ex-post decision quality under varying competitive pressure. The setting mirrors organ allocation, where offers are decided fast and under competition.</p>
-              </details>
-              <details class="paper-more">
-                <summary>Show summary</summary>
-                <div class="pub-details">
-<p><strong>Summary:</strong> A model of competition in common value markets whose equilibrium predictions are tested in a large-scale online experiment, measuring how competitive pressure trades off decision speed against the quality of information aggregation. Based on Yuval Peled's MSc thesis.</p>
-              <p><strong>Tools &amp; Methodologies:</strong> Game Theory, Online Experiments, Information Aggregation, Common-Value Markets.</p>
-                </div>
-              </details>
-              </div>
-            </div>
-            <span class="paper-tag">Submitted / Working</span>
-          </li>
-          <li class="paper" data-group="working">
-            <div class="paper-main">
-              <p class="paper-cite">Koren, M., &amp; Levin, S. "Saying, Planning, Doing: Grounding Mechanisms and Stated-Intent Consistency of LLM Agents in Settlers of Catan". (Submitted to <em>AAMAS 2027</em>).</p>
+              <p class="paper-cite">Koren, M., &amp; Levin, S. "Saying, Planning, Doing: Grounding Mechanisms and Stated-Intent Consistency of LLM Agents in Settlers of Catan". (Working paper).</p>
               <p class="paper-q">Do LLM agents do what they say they will do?</p>
               <div class="paper-toggles">
               <details class="paper-answer">
@@ -777,26 +763,6 @@
                 <div class="pub-details">
 <p><strong>Summary:</strong> Tests whether LLM agents do what they say in Settlers of Catan, a multi-player negotiation game: how consistent are stated intentions with actual play, and which grounding mechanisms close the gap.</p>
               <p><strong>Tools &amp; Methodologies:</strong> LLM Agents, Multi-Agent Systems, Game Theory, Agent Evaluation.</p>
-                </div>
-              </details>
-              </div>
-            </div>
-            <span class="paper-tag">Submitted / Working</span>
-          </li>
-          <li class="paper" data-group="working">
-            <div class="paper-main">
-              <p class="paper-cite">Koren, M., &amp; Taitler, A. "Goldstein Equilibrium for Two-Player Lipschitz Games: Theory and Certification". (Submitted to <em>AAMAS 2027</em>).</p>
-              <p class="paper-q">What does equilibrium mean when payoffs are only Lipschitz, so gradients may not exist?</p>
-              <div class="paper-toggles">
-              <details class="paper-answer">
-                <summary>Show a short answer</summary>
-                <p>We define Goldstein equilibrium, a stationary-point notion built on the Goldstein subdifferential, for two-player Lipschitz games, develop its basic theory, and give procedures that certify a candidate profile as an approximate equilibrium.</p>
-              </details>
-              <details class="paper-more">
-                <summary>Show summary</summary>
-                <div class="pub-details">
-<p><strong>Summary:</strong> Defines Goldstein (stationary-point) equilibria for two-player games with Lipschitz payoffs and gives procedures to certify them.</p>
-              <p><strong>Tools &amp; Methodologies:</strong> Game Theory, Nonsmooth Optimization, Equilibrium Computation, Certification.</p>
                 </div>
               </details>
               </div>
@@ -909,7 +875,7 @@
           </li>
           <li class="paper" data-group="working">
             <div class="paper-main">
-              <p class="paper-cite">Koren, M., Bar Nir, V., &amp; Cornfeld, Y. "Batch Offering Under Uncertainty: A Common Value Stopping Game Model for Organ Allocation". (Submitted to <em>AAMAS 2027</em>; presented at <em>ORSIS 2026</em>, Technion, and at the <em>INFORMS Annual Meeting 2026</em>, invited talk).</p>
+              <p class="paper-cite">Koren, M., Bar Nir, V., &amp; Cornfeld, Y. "Batch Offering Under Uncertainty: A Common Value Stopping Game Model for Organ Allocation". (Working paper; presented at <em>ORSIS 2026</em>, Technion, and at the <em>INFORMS Annual Meeting 2026</em>, invited talk).</p>
               <p class="paper-q">Would offering an organ to several centers at once, rather than one by one, improve allocation?</p>
               <div class="paper-toggles">
               <details class="paper-answer">
@@ -992,6 +958,52 @@
         <div class="research-group" data-group="conferences">
           <h3 class="section-subtitle">Refereed Conference Papers</h3>
           <ul class="spaced-list paper-list">
+          <li class="paper" data-group="conferences">
+            <div class="paper-main">
+              <p class="paper-cite">Koren, M., &amp; Taitler, A. (2027).
+            "Goldstein Equilibrium for Two-Player Lipschitz Games: Theory and Certification".
+            <em>AAMAS 2027</em> (to appear).
+            <strong>[Acceptance: 15.5%, CORE A*]</strong></p>
+              <p class="paper-q">What does equilibrium mean when payoffs are only Lipschitz, so gradients may not exist?</p>
+              <div class="paper-toggles">
+              <details class="paper-answer">
+                <summary>Show a short answer</summary>
+                <p>We define Goldstein equilibrium, a stationary-point notion built on the Goldstein subdifferential, for two-player Lipschitz games, develop its basic theory, and give procedures that certify a candidate profile as an approximate equilibrium.</p>
+              </details>
+              <details class="paper-more">
+                <summary>Show summary</summary>
+                <div class="pub-details">
+<p><strong>Summary:</strong> Defines Goldstein (stationary-point) equilibria for two-player games with Lipschitz payoffs and gives procedures to certify them.</p>
+              <p><strong>Tools &amp; Methodologies:</strong> Game Theory, Nonsmooth Optimization, Equilibrium Computation, Certification.</p>
+                </div>
+              </details>
+              </div>
+            </div>
+            <span class="paper-tag">Proceedings</span>
+          </li>
+          <li class="paper" data-group="conferences">
+            <div class="paper-main">
+              <p class="paper-cite">Peled, Y., &amp; Koren, M. (2027).
+            "Information Aggregation and Strategic Urgency in Common Value Markets: Experiment and Analysis".
+            <em>Findings of AAMAS 2027</em> (to appear).
+            <strong>[Acceptance: 18.7%]</strong></p>
+              <p class="paper-q">When competitors race to act on an item of common but uncertain value, how much information do they sacrifice for speed?</p>
+              <div class="paper-toggles">
+              <details class="paper-answer">
+                <summary>Show a short answer</summary>
+                <p>We model competition in common-value markets, derive the equilibrium trade-off between urgency and accuracy, and test it in a large online experiment that measures decision speed and ex-post decision quality under varying competitive pressure. The setting mirrors organ allocation, where offers are decided fast and under competition.</p>
+              </details>
+              <details class="paper-more">
+                <summary>Show summary</summary>
+                <div class="pub-details">
+<p><strong>Summary:</strong> A model of competition in common value markets whose equilibrium predictions are tested in a large-scale online experiment, measuring how competitive pressure trades off decision speed against the quality of information aggregation. Based on Yuval Peled's MSc thesis.</p>
+              <p><strong>Tools &amp; Methodologies:</strong> Game Theory, Online Experiments, Information Aggregation, Common-Value Markets.</p>
+                </div>
+              </details>
+              </div>
+            </div>
+            <span class="paper-tag">Findings</span>
+          </li>
           <li class="paper" data-group="conferences">
             <div class="paper-main">
               <p class="paper-cite">Amir, D., Hoter, B., <strong>Koren, M.</strong> (2025).
