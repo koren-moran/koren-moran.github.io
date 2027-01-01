@@ -4855,7 +4855,7 @@ function drawAcrobat(a,x,y,size,p){
   // The shirt collar fills the silhouette as the head looks up and down.
   poly([nx-2.6,ny+1,nx-1.5,ny-1.7,nx+1.8,ny-1.2,nx+2.2,ny+1.1,nx,ny+2.6],paper,dark,.55);
   ctx.save();ctx.translate(nx,ny+.28);ctx.rotate(tilt);
-  drawFace(a,-65*.0672,-14*.0672,.0672,size<1.7);
+  drawFace(a,0,0,.060*1.12,size<1.7);
   ctx.restore();
   if(p.hasFlame)ico('flame',nx+16,ny-6,12);
   ctx.restore();
@@ -4963,7 +4963,7 @@ function tag(str,x,y,bg=gold,n=11){ctx.save();font(n);const w=ctx.measureText(st
 // Cache reduced-resolution art at several sizes. A light die-cut border separates actors from the scenery.
 const stamps=new Map(),atlasIds=new WeakMap();let nextAtlasId=0;
 function atlasId(img){if(!atlasIds.has(img))atlasIds.set(img,++nextAtlasId);return atlasIds.get(img)}
-function printSprite(img,a,target,key,rim){
+function printSprite(img,a,target,key,rim,collar=null){
   if(stamps.has(key)){const cached=stamps.get(key);stamps.delete(key);stamps.set(key,cached);return cached;}
   const ratio=target/Math.max(a[2],a[3]);
   let sw=a[2],sh=a[3],sx=a[0],sy=a[1],src=img;
@@ -4982,6 +4982,11 @@ function printSprite(img,a,target,key,rim){
     const c=n.getContext('2d');
     for(let i=0;i<12;i++)c.drawImage(src,pad+Math.cos(i*tau/12)*pad,pad+Math.sin(i*tau/12)*pad);
     c.globalCompositeOperation='source-in';c.fillStyle=paper;c.fillRect(0,0,n.width,n.height);
+    // Let the jaw touch the collar without a white sticker border between them.
+    if(collar){
+      const u=sw/a[2],v=sh/a[3];
+      c.clearRect(pad+(collar[0]-45)*u,pad+(collar[1]-48)*v,96*u,sh+2*pad);
+    }
     c.globalCompositeOperation='source-over';c.drawImage(src,pad,pad);
     src=n;
   }
@@ -5030,12 +5035,17 @@ function portrait(app){
 function drawFace(app,x,y,k,small=false){
   const a=heads[app.hairStyle]||heads.messy;
   if(!artwork.heads){disc(x,y-7,10,app.skin.base,ink,1.8);return}
-  const pic=portrait(app),xx=x-(a[4]-65)*k,yy=y-(a[5]-14)*k;
+  // Each haircut records the chin tip. Pivot under the jaw, above the shirt.
+  const collar=[a[4]-60,a[5]-13];
+  const pic=portrait(app),xx=x-collar[0]*k,yy=y-collar[1]*k;
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+  poly([-24,2,-22,-47,18,-39,21,7],app.skin.shadow,'#24182c',7);
+  ctx.restore();
   if(!small)ctx.drawImage(pic,xx,yy,a[2]*k,a[3]*k);
   else{
-    const stamp=printSprite(pic,[0,0,pic.width,pic.height],76,app.hairStyle+app.skin.base+app.hair,.044);
-    const pad=stamp.pad*a[2]*k/stamp.sw;
-    ctx.drawImage(stamp.image,xx-pad,yy-pad,a[2]*k+2*pad,a[3]*k+2*pad)
+    const stamp=printSprite(pic,[0,0,pic.width,pic.height],76,app.hairStyle+app.skin.base+app.hair,.044,collar);
+    const px=stamp.pad*a[2]*k/stamp.sw,py=stamp.pad*a[3]*k/stamp.sh;
+    ctx.drawImage(stamp.image,xx-px,yy-py,a[2]*k+2*px,a[3]*k+2*py)
   }
 }
 // The hand-inked body atlas is aligned to a shared sole/hip coordinate system.
@@ -5109,9 +5119,10 @@ function scholar(a,x,y,size,pl={},student=false){
     const px=stamp.pad*w/stamp.sw,py=stamp.pad*h/stamp.sh;
     ctx.drawImage(stamp.image,dx-px,dy-py,w+px*2,h+py*2)
   }else ctx.drawImage(body,dx,dy,w,h);
-  const faceScale=.060;
-  // Neck anchors prevent the head from drifting through the walk cycle.
-  drawFace(a,dx+f[5]*k-65*faceScale,dy+f[6]*k-14*faceScale,faceScale,size<1.7);
+  ctx.save();ctx.translate(dx+f[5]*k,dy+f[6]*k);
+  if(id===5)ctx.rotate(-.105); // Look up on launch, clear of the raised fist.
+  drawFace(a,0,0,.060,size<1.7);
+  ctx.restore();
   if(pl.hasFlame)ico('flame',16,-33,12);
   if(id===7)shout('ZIP!',20,-45,13,gold,'center',34,2.6);
   if(id===8)for(let j=0;j<3;j++)line(-14-j*2,-16-j*6,-23-j*3,-16-j*6,paper,1.2);
