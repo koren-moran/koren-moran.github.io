@@ -3896,6 +3896,10 @@ function updateCampus(){
   const c=campus;if(!c)return;
   c.ticks++;
   if(!c.legs.length){
+    const head=gaitState.get(c.actor)?.head;
+    if(head&&Math.abs(head.pitch)+Math.abs(head.sink)>.001){
+      sampleGait(c.actor,{x:c.actor.x});dirty=true;
+    }
     if(!still&&c.ticks%3===0)dirty=true;
     return;
   }
@@ -4898,7 +4902,83 @@ function sampleGait(actor,previous){
     old.distance=(old.distance+old.travel)%stridePixels;
   }
   old.moving=moving;old.dir=dir;
+  if(actor.isPlayer)sampleHead(actor,old);
   gaitState.set(actor,old);
+}
+// Update on the fixed simulation clock, including on the campus paths.
+// Each actor carries its own momentum through takeoff, double jumps and stops.
+function sampleHead(a,g){
+  if(still||a.mentoring||a.grip||a.wall||a.kick||a.stepping||a.headbutting){
+    g.head=null;return;
+  }
+  const h=g.head??={pitch:0,sink:0,fall:0};
+  h.prevPitch=h.pitch;h.prevSink=h.sink;
+  h.prevVy=h.vy??a.vy??0;h.vy=a.vy??0;
+  let aim=0,press=0;
+  if(a.onGround===false){
+    const vy=a.vy||0;
+    h.fall=Math.max(0,vy);
+    // Lead the climb, level out near the apex and look down for the landing.
+    aim=(vy<0 ? .157 : .103)*Math.tanh((vy+1.1)/5.6);
+    press=.12*Math.tanh(vy/5);
+  }else{
+    if(g.moving){
+      const phase=tau*g.distance/stridePixels;
+      const weight=Math.min(1,g.travel/2.8);
+      const beat=Math.cos(2*phase-.3);
+      aim=weight*(.018+.039*beat+.016*Math.sin(phase));
+      press=weight*.17*beat;
+    }
+    if(h.fall>0){
+      h.impact=Math.min(h.fall/10,1);
+      h.fall=0;
+    }
+  }
+  if(a.onGround&&h.impact>.005){
+    aim+=.144*h.impact;
+    press+=.63*h.impact;
+    h.impact*=.51;
+  }else h.impact=0;
+  // Fast enough to follow a footfall, softer when changing direction in air.
+  const follow=a.onGround&&g.moving ? .57 : .34;
+  h.pitch+=clamp((aim-h.pitch)*follow,-.049,.049);
+  h.sink+=(press-h.sink)*.5;
+}
+function stridePhase(g){
+  return motionValid&&renderBlend<1&&Number.isFinite(g.previous)?
+    (g.previous+g.travel*renderBlend)%stridePixels:g.distance;
+}
+// The two airborne drawings have different shoulder positions. Ease the
+// entire silhouette through the change so the collar stays under the jaw.
+function alignAirPose(h,id){
+  const t=motionValid?renderBlend:1;
+  const vy=h.prevVy+(h.vy-h.prevVy)*t;
+  const mix=easeMotion((vy+3.5)/7)-(id===6?1:0);
+  if(!mix)return;
+  const up=bodyFrames[5],down=bodyFrames[6];
+  ctx.translate(((down[5]-down[4])-(up[5]-up[4]))*bodyScale*mix,
+                ((down[6]-down[3])-(up[6]-up[3]))*bodyScale*mix);
+}
+function placeHead(g,id,x,y){
+  const h=g?.head;
+  if(!h||still||id===11){
+    ctx.translate(x,y);
+    if(id===5)ctx.rotate(-.105);
+    return;
+  }
+  const t=motionValid?renderBlend:1;
+  if(id>=12){
+    // Ease between adjacent collar positions while the inked body frames swap.
+    const u=stridePhase(g)*gaitCycle.length/stridePixels-.5;
+    const i=Math.floor(u),m=easeMotion(u-i);
+    const a=bodyFrames[gaitCycle[(i+gaitCycle.length)%gaitCycle.length]];
+    const b=bodyFrames[gaitCycle[(i+1)%gaitCycle.length]];
+    const xx=(a[5]-a[4])*a[7]*(1-m)+(b[5]-b[4])*b[7]*m;
+    const yy=(a[6]-a[3])*a[7]*(1-m)+(b[6]-b[3])*b[7]*m;
+    x+=clamp(xx-x,-.48,.48);y+=clamp(yy-y,-.32,.32);
+  }
+  ctx.translate(x,y+h.prevSink+(h.sink-h.prevSink)*t);
+  ctx.rotate(h.prevPitch+(h.pitch-h.prevPitch)*t);
 }
 function poseFor(actor){
   const g=gaitState.get(actor);
@@ -4909,7 +4989,7 @@ function poseFor(actor){
   if((actor.fireCooldown||0)>12)return 7;
   if(actor.powered&&!g?.moving)return 10;
   if(!g?.moving)return 0;
-  const phase=motionValid&&renderBlend<1&&Number.isFinite(g.previous)?(g.previous+g.travel*renderBlend)%stridePixels:g.distance;
+  const phase=stridePhase(g);
   return gaitCycle[Math.min(gaitCycle.length-1,Math.floor(phase/stridePixels*gaitCycle.length))];
 }
 // Snapshot actual collision-resolved motion for interpolated drawing, not for physics.
@@ -5111,6 +5191,7 @@ function scholar(a,x,y,size,pl={},student=false){
   // Each frame uses the same fixed scale, with its individually calibrated hip and neck anchors.
   const k=f[7]||bodyScale,h=f[3]*k,w=f[2]*k,dx=-f[4]*k,dy=-h;
   ctx.save();ctx.translate(x,y);ctx.scale((right?1:-1)*size,size);
+  if((id===5||id===6)&&g?.head&&!still)alignAirPose(g.head,id);
   if(!jump&&!pl.mentoring)oval(0,1,11,2,'rgba(1,13,33,.32)');
   if(pl.powered){const glow=ctx.createRadialGradient(0,-24,7,0,-24,34);glow.addColorStop(0,'#fff9af99');glow.addColorStop(1,'#ffe65900');rect(-34,-58,68,68,glow)}
   const body=outfitSprite(id,a,student,pl.powered);
@@ -5119,8 +5200,7 @@ function scholar(a,x,y,size,pl={},student=false){
     const px=stamp.pad*w/stamp.sw,py=stamp.pad*h/stamp.sh;
     ctx.drawImage(stamp.image,dx-px,dy-py,w+px*2,h+py*2)
   }else ctx.drawImage(body,dx,dy,w,h);
-  ctx.save();ctx.translate(dx+f[5]*k,dy+f[6]*k);
-  if(id===5)ctx.rotate(-.105); // Look up on launch, clear of the raised fist.
+  ctx.save();placeHead(g,id,dx+f[5]*k,dy+f[6]*k);
   drawFace(a,0,0,.060,size<1.7);
   ctx.restore();
   if(pl.hasFlame)ico('flame',16,-33,12);
