@@ -4089,6 +4089,18 @@ function footEdge(p,d,reach=9){
   if((edge-toe)*d>reach||(edge-toe)*d< -p.w+1)return null;
   return ledge(p,edge,p.y+p.h,-d);
 }
+// Keep the touch label and the actual action synchronized over the plate.
+function needsPlate(p,r){
+  return r?.stack&&r.mask===1&&p.onGround&&p.y+p.h===r.top&&p.x<r.right&&p.x+p.w>r.left;
+}
+function stepButton(p){
+  if(!p)return 'Step';
+  if(p.grip)return 'Drop';
+  const r=routeAt(p);
+  if(needsPlate(p,r)&&p.facingRight)return 'Step';
+  if(trainingMode&&r?.stack&&r.mask===3&&footEdge(p,1))return 'Hang';
+  return footEdge(p,p.facingRight?1:-1)?'Hang':'Step';
+}
 function grip(p,l,lower=false){
   Object.assign(p,{grip:l,wall:0,wallGrace:0,kick:0,lastWall:0,vy:0,vx:0,
     onGround:false,coyoteTime:0,jumpBuffer:0,hasDoubleJumped:true,facingRight:l.side>0});
@@ -4139,9 +4151,15 @@ function traverseInput(p,prefix){
   if(p.grip){traverseGrip(p,jump,down,r);return true}
   if(p.onGround){
     p.brace=p.wall=p.wallGrace=p.kick=p.lastWall=0;
-    if(down&&(!dir||isActionJP(prefix+'_down'))){
-      const d=dir||(p.facingRight?1:-1),l=footEdge(p,d)||(isActionJP(prefix+'_down')&&footEdge(p,-d));
+    const plate=needsPlate(p,r),hangRight=trainingMode&&r?.stack&&r.mask===3&&footEdge(p,1);
+    if(down&&(!dir||isActionJP(prefix+'_down'))&&!(plate&&p.facingRight&&justPressed['pad_'+prefix+'_step'])){
+      const d=dir||(p.facingRight?1:-1),l=hangRight||footEdge(p,d)||(isActionJP(prefix+'_down')&&footEdge(p,-d));
       if(l){grip(p,l,true);return true}
+    }
+    // In practice only, catch a running approach just short of the switch.
+    // A careful step is still required to light the second gem.
+    if(trainingMode&&!step&&!jump&&dir>=0&&(hangRight||(plate&&p.x+p.w>=r.right-18))){
+      p.vx=0;p.stepping=true;return false;
     }
     if(step&&!jump){
       p.stepping=true;p.vx=dir*1.05;
@@ -4207,6 +4225,7 @@ function traversalPhysics(p){
   return result;
 }
 function routeHint(){
+  const lesson=archiveLesson();if(lesson)return lesson.text;
   for(const p of [player,player2]){
     if(!p||p.dead)continue;
     const r=routeAt(p),pre=(p===player)!==swappedControls?'p1_':'p2_';
@@ -4235,6 +4254,89 @@ function routeHint(){
     return who+(touch?'Release the arrows. Tap Hang, then Drop.':'At the right edge, press '+down+' to hang, then again to drop.');
   }
   return '';
+}
+
+// The training guide reads the same three bits as the door and its jewels.
+// It also covers a missed jump, an early drop and returning from the wrong side.
+function archiveLesson(){
+  const p=player;
+  if(!trainingMode||trainingCompleted||!p||p.dead)return null;
+  const r=level.routes?.find(a=>a.stack&&p.x>=a.start-74&&p.x<a.gate+40);
+  if(!r)return null;
+  const n=r.open?3:r.mask===3?2:r.mask===1?1:0;
+  const step=touch?'Step':binding('p1_step'),down=touch?'Hang':binding('p1_down');
+  const right=touch?'Right':binding('p1_right'),left=touch?'Left':binding('p1_left');
+  const jump=touch?'Jump':binding('p1_jump').split(' / ').pop();
+  const act=touch?'Tap ':'Press ',l=p.grip,feet=p.y+p.h;
+  const onTop=p.onGround&&feet===r.top&&p.x<r.right&&p.x+p.w>r.left;
+  const back=p.x>=r.right,dir=back?left:right;
+  function cue(text,aim,buttons=[],target=r.top){
+    return {n,r,text,aim,buttons,target};
+  }
+  if(r.open)return cue('Gate open! Walk through to the right.',r.gate+64,['right'],r.top+42);
+  if(l){
+    if(l.phase==='up')return cue('Pulling up onto the books…',null);
+    if(l.lower&&l.edge===r.right&&n===2)
+      return cue(act+(touch?'Drop':down+' again')+' to open the gate.',r.right+12,['step'],r.top+98);
+    return cue(act+jump+' to pull yourself up.',null,['jump']);
+  }
+  if(onTop){
+    if(!n)return cue('Step off the left edge. Grab it from below.',r.left-13,['left'],r.top+64);
+    if(n===1)return cue('Hold '+step+' + '+right+' until the plate lights up.',r.right-22,['step','right']);
+    if(footEdge(p,1)){
+      if(isAction('p1_right')||isAction('p1_left')||isAction('p1_step')||isAction('p1_down'))
+        return cue(touch?'Lift both fingers. Then tap Hang.':'Release the keys. Then press '+down+' to hang.',r.right+15);
+      return cue(touch?'Tap Hang to lower yourself over the edge.':'Press '+down+' to hang from the right edge.',r.right+15,['step']);
+    }
+    return cue('Hold '+step+' + '+right+' to reach the right edge.',r.right-7,['step','right']);
+  }
+  const edge=back?r.right:r.left,which=back?'left':'right';
+  // Jump while touching a wall triggers a kick. Wait for a real landing
+  // before prompting for a retry, even on the last frame of a slide.
+  if(!p.onGround&&p.vy>=0&&p.y>r.top+16)
+    return cue('Land first. Then try the ledge again.',null);
+  if((back?p.x-r.right:r.left-p.x-p.w)>54)
+    return cue('Hold '+dir+' to reach the bookcase.',edge,[which]);
+  if(!p.onGround&&p.vy<0)return cue('Keep holding '+dir+' to grab the ledge.',edge,[which]);
+  return cue('Hold '+dir+' and '+act.toLowerCase()+jump+' to grab the ledge.',edge,[which,'jump']);
+}
+function archiveCaption(q){
+  return q.n===3?'All three gems lit! Follow the arrow.':
+    q.n===0?'Light all three gems to open the archive gate.':
+    q.n===1?'One gem lit. The gold plate needs a careful step.':
+    'Two gems lit. Hang and drop from the right edge.';
+}
+function lessonPanel(x,y,w,h,s){
+  const q=archiveLesson();
+  if(!q)return;
+  const width=Math.min(386,w-24),k=Math.min(1.14,width/326,Math.max(.81,h/279));
+  const left=x+(w-width)/2,top=y+8;
+  ctx.save();clip(x,y,w,h);ctx.lineJoin='round';
+  // Point to the world location, away from the face and the gripping fingers.
+  if(q.aim!==null){
+    const dx=x+(q.aim-camera.x)*s,dy=y+(q.target-camera.y)*s;
+    const cx=clamp(dx,x+16,x+w-16),off=dx!==cx;
+    const near=Math.abs(q.aim-player.x-player.w/2)<26&&player.y+player.h<=q.r.top+60;
+    const cy=clamp(dy-(near&&q.target===q.r.top?79:29)*s,top+75*k,y+h-21);
+    const angle=q.r.open?-Math.PI/2:off?(dx>cx?-1:1)*Math.PI/2:0;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);ctx.scale(k,k);
+    ctx.translate(0,still?0:Math.sin(levelTimer*.13)*2.5);
+    poly([-11,-5,-5,-5,-5,-14,5,-14,5,-5,11,-5,0,8],q.n===3?mint:gold,ink,2.3);
+    line(-3,-12,3,-12,paper,1.6);ctx.restore();
+  }
+  ctx.translate(left,top);ctx.scale(k,k);
+  const ww=width/k,unit=ww/3;
+  panel(0,0,ww,57,ink,ink,1.4,2,3);
+  for(let i=0;i<3;i++){
+    const x0=i*unit,done=i<q.n,active=i===q.n,fg=active?ink:done?mint:'#dceaf4';
+    panel(x0+2,2,unit-4,23,active?gold:done?'#104147':'#233154',ink,1,0,2);
+    if(done){
+      line(x0+11,13,x0+15,17,mint,2.4);line(x0+15,17,x0+22,9,mint,2.4);
+    }else type(i+1,x0+17,13.4,16,fg);
+    shout(['Climb','Step','Drop'][i],x0+unit*.56,13.4,17,fg,'center',unit-36);
+  }
+  type(q.text,ww/2,40.6,18,paper,'center',ww-17);
+  ctx.restore();
 }
 
 // Campus fittings: cabinet, fluted lift pier, owl portcullis and brass escutcheon.
@@ -4403,11 +4505,11 @@ function easeMotion(t){t=clamp(t,0,1);return t*t*(3-2*t)}
 // The ledge is the origin throughout a climb, including the reverse descent.
 const acrobats=new WeakMap();
 const mantleKeys=[
- [0,   -14,19, -13,5,  -5,28,-17,33,   5,-1, 0,-1, -.20,-.65,.36,.21],
- [.15, -16,20, -14,6,  -5,27,-21,32,   5,-1, 0,-1, -.32,-.9,.54,.10],
- [.37, -13,9,  -10,-4, -5,16,-17,24,   5,-1, 0,-1, -.16,-.8,.57,-.18],
- [.56, -10,-2, -3,-14, -5,3, -15,13,   5,-1, 0,-1, .08,-.79,.8,-.38],
- [.69, -5,-8,   3,-19,  3,-3,-12,6,    5,-1, 0,-1, .24,-.32,.85,-.41],
+ [0,   -14,19, -13,5,  -5,28,-17,33,   6.6,-1, 0,-1, -.20,-.65,.36,.21],
+ [.15, -16,20, -14,6,  -5,27,-21,32,   6.6,-1, 0,-1, -.32,-.9,.54,.10],
+ [.37, -13,9,  -10,-4, -5,16,-17,24,   6.6,-1, 0,-1, -.16,-.8,.57,-.18],
+ [.56, -10,-2, -3,-14, -5,3, -15,13,   6.6,-1, 0,-1, .08,-.79,.8,-.38],
+ [.69, -5,-8,   3,-19,  3,-3,-12,6,    6.6,-1, 0,-1, .24,-.32,.85,-.41],
  [.80,  2,-11, 10,-22, 12,-3, -7,-1,   9,-6, 0,-2, .22,0,.48,-.34],
  [.91, 10,-14, 15,-27, 18,-3,  4,-5,  20,-14,3,-11,.06,0,.29,-.19],
  [1,   15,-17, 15,-30, 19,-3, 10,-3,  22,-16,7,-16,0,0,0,0]
@@ -4556,20 +4658,59 @@ function drawAcrobat(a,x,y,size,p){
   function arm(ex,ey,far){
     const ax=nx+(far?2.6:-2.6),ay=ny+3;
     const [kx,ky]=hinge(ax,ay,ex,ey,7.35,1);
-    const paint=far?shade:jacket,dx=ex-kx,dy=ey-ky,d=Math.max(1,Math.hypot(dx,dy));
+    const sleeve=far?shade:jacket,dx=ex-kx,dy=ey-ky,d=Math.max(1,Math.hypot(dx,dy));
     const cx=ex-dx*2/d,cy=ey-dy*2/d;
     line(ax,ay,kx,ky,dark,6.4);line(kx,ky,cx,cy,dark,5.6);
-    line(ax,ay,kx,ky,paint,4.9);line(kx,ky,cx,cy,paint,4.1);
+    line(ax,ay,kx,ky,sleeve,4.9);line(kx,ky,cx,cy,sleeve,4.1);
     line(ax-.9,ay-1,kx-.8,ky-1,'#fff3c74d',1.2);
     line(kx-.65,ky-.3,kx+.2,ky+1.1,shade,2.8);
     line(kx-.7,ky-.15,kx+.65,ky-1.25,'#30132599',.58);
     line(kx-.1,ky+.8,kx+1.6,ky+.1,'#30132599',.55);
     line(kx+.35,ky+.7,cx+.35,cy+.7,'#30132549',1.55);
     line(cx-dy*1.8/d,cy+dx*1.8/d,cx+dy*1.8/d,cy-dx*1.8/d,paper,1.28);
-    disc(ex,ey,2.23,far?a.skin.shadow:skin,dark,.73);
-    line(ex-.95,ey+.9,ex+.85,ey+1.15,a.skin.shadow,1);
-    line(ex-.68,ey+.2,ex-.8,ey+1.2,'#652d2e',.4);
-    line(ex+.55,ey+.4,ex+.38,ey+1.45,'#652d2e',.4);
+    // Keep the palm flat on the lip as the wrist rotates under the shoulder.
+    // The far hand recedes behind the near one. Each releases with its own arm.
+    const onLip=mode==='grip'&&p.grip&&Math.abs(q[far?9:11]+p.y+p.h-p.grip.top+1)<(far?2.6:2);
+    const base=far?a.skin.shadow:skin,crease='#512638';
+    ctx.save();ctx.translate(ex,ey);
+    if(onLip){
+      const reachX=cx-ex,reachY=cy-ey;
+      line(reachX*.78,reachY*.78,.6,-.45,dark,3.45);
+      line(reachX*.78,reachY*.78,.6,-.45,base,2.16);
+      if(far)ctx.scale(.89,.89);
+      // A sloping metacarpal ridge, three curled finger tips and the shorter
+      // little finger overlap the brass trim. Leave a notch above the thumb.
+      ctx.beginPath();ctx.moveTo(-2.2,.28);
+      ctx.quadraticCurveTo(-2.6,-1.4,-.95,-1.83);
+      ctx.lineTo(1.25,-2.17);ctx.quadraticCurveTo(3.18,-2.22,3.38,-1.07);
+      ctx.lineTo(3.66,.56);ctx.quadraticCurveTo(3.7,1.55,2.52,1.29);
+      ctx.quadraticCurveTo(2.14,2.39,1.12,1.81);
+      ctx.quadraticCurveTo(.57,2.58,-.35,1.92);
+      ctx.quadraticCurveTo(-1.47,2.15,-1.62,.84);
+      ctx.closePath();paint(base,dark,.72);
+      poly([-1.6,.14,3.16,-.43,3.27,.7,1.8,1.29,.4,1.68,-1.1,1.28], '#7532294f');
+      for(const [i,j] of [[-.34,1.83],[1.07,1.7],[2.47,1.31]]){
+        line(i-.19,-.34,i,j,crease,.44);
+      }
+      line(-.91,-1.05,1.86,-1.48,'#fff9dba8',.62);
+      ctx.beginPath();ctx.moveTo(-2.02,-.51);
+      ctx.quadraticCurveTo(-3.38,.93,-2.1,2.26);
+      ctx.quadraticCurveTo(-1.1,2.52,-1.14,1.29);
+      ctx.lineTo(-.88,.54);paint(base,dark,.59);
+    }else{
+      // Away from a ledge use the forearm direction for the wrist and thumb.
+      ctx.rotate(Math.atan2(dy,dx));
+      const open=mode==='wall'||mode==='step'||mode==='drop';
+      if(open){
+        poly([-2,-1.24,.12,-1.7,3.91,-1.16,4.05,-.35,3.51,.1,3.7,.88,2.45,1.41,.13,1.6,1,2.72,.11,3.06,-1.74,1.5],base,dark,.65);
+        line(1,-.3,3.5,.02,crease,.44);line(1,.58,2.9,.9,crease,.4);
+      }else{
+        poly([-2,-1.28,.5,-2.01,2.24,-1.35,2.55,.59,1.34,1.8,-1.28,1.56],base,dark,.69);
+        line(.58,1.33,1.18,.15,crease,.44);line(1.55,.83,1.89,.2,crease,.42);
+        poly([-.94,1.55,-.34,.1,1.07,-.29,.85,.68,-.06,1.9],base,crease,.44);
+      }
+    }
+    ctx.restore();
   }
   leg(fx,fy,farAngle,true);
   leg(bx,by,nearAngle,false);
@@ -5058,6 +5199,8 @@ function readHint(s){
   return s.replace('Up or Space',binding('p1_jump')).replace('Up/Space',binding('p1_jump')).replace('press . to','press '+binding('p1_fire')+' to');
 }
 function currentGoal(){
+  const q=archiveLesson();
+  if(q)return archiveCaption(q)+' '+q.text;
   if(trainingMode)return trainingCompleted?'Training complete!':readHint(trainingTasks[trainingTaskIndex]?.text);
   if(currentLevel===0)return 'Collect 3 grants and reach the flag.';
   if(currentLevel===1&&isPhDStar)return 'Fully funded! Reach the flag.';
@@ -5088,8 +5231,13 @@ function pad(action,x,y,w,h,color,caption=true){
   if(canUse&&(fire||pot))panel(-w*.5,-h*.49,w,h*.98,gold,gold,3,0,2);
   panel(-w*.462,-h*.455,w*.924,h*.91,bg,ink,2.3,down?0:3,2);
   line(-w*.35,-h*.39,w*.35,-h*.39,'#ffffff9f',1.8);
+  const lesson=trainingMode&&archiveLesson();
+  if(lesson&&lesson.buttons.includes(k)){
+    const c=down?'#fffdc1':gold;
+    panel(-w*.473,-h*.468,w*.946,h*.936,bg,c,3,0,2);
+  }
   if(k==='step'){
-    const label=pl?.grip?'Drop':pl&&footEdge(pl,pl.facingRight?1:-1)?'Hang':'Step';
+    const label=stepButton(pl);
     shout(label,0,0,Math.min(22,sz*.35),ink,'center',w-9);
   }else if(dir||k==='jump'){
     symbol(dir?k:'jump',0,dir||!caption?0:-sz*.09,sz*.235,ink);
@@ -5100,7 +5248,7 @@ function pad(action,x,y,w,h,color,caption=true){
     if(pot&&st.potions>0)tag(st.potions,w*.35,-h*.31,gold,14);
   }
   ctx.restore();
-  hotspot('pad'+action,ACTION_LABELS[action],x-w/2,y-h/2,w,h,action)
+  hotspot('pad'+action,k==='step'?stepButton(pl):ACTION_LABELS[action],x-w/2,y-h/2,w,h,action)
 }
 function padRow(p,x,y,w,h,team=false){
   const s=Math.min(w/6.2,h,team?78:95),mx=w-5.1*s;
@@ -5150,16 +5298,16 @@ function liveTags(x,y,w,scale){
 }
 function taskCaption(x,y,w,h,large){
   const training=trainingMode&&!trainingCompleted;
-  const hint=routeHint();
+  const lesson=archiveLesson(),hint=lesson?archiveCaption(lesson):routeHint();
   const note=hint||readHint(currentMessage)||(training?currentGoal():trainingCompleted&&trainingMode?'You’re ready for academia!':currentGoal());
-  const lab=hint?'MOVE':training?(trainingTaskIndex+1)+' / '+trainingTasks.length:currentMessage?'NEWS':'GOAL';
+  const lab=lesson?'GATE':hint?'MOVE':training?(trainingTaskIndex+1)+' / '+trainingTasks.length:currentMessage?'NEWS':'GOAL';
   const size=Math.min(large?19:17,h*.55,w*.043),ww=large?58:48;
   if(w<235)return;
   const lineH=Math.min(h,large?42:33),by=y+(h-lineH)/2;
   panel(x+1,by+2,ww-5,lineH-4,training?mint:gold,ink,1.7,0,2);
   shout(lab,x+ww/2-1,by+lineH*.51,Math.min(lineH*.55,19));
   const space=w-ww-11;
-  wrap(note,x+ww+space*.50+7,y+h/2,space,Math.min(h*(note.length<39?.58:.42),size),paper,2,'Caption')
+  wrap(note,x+ww+space*.50+7,y+h/2,space,lesson?Math.min(h*.55,size):Math.min(h*(note.length<39?.58:.42),size),paper,2,'Caption')
 }
 // The phone camera is a real world viewport, not an oversized sprite.
 // Build a single geometry for layout, camera bounds and drawing; desktop remains 800 x 480.
@@ -5254,6 +5402,7 @@ function drawSession(){
   rect(xx,yy-4,Math.max(4,bw*clamp(visitedMaxX/Math.max(1,level.width*32-128),0,1)),4,gold);
   place(xx,yy,s);ctx.save();clip(0,0,GAME_W,VIEW_H);drawInterpolatedWorld();ctx.restore();
   place(0,0);line(xx,yy+bh,xx+bw,yy+bh,ink,3);liveTags(xx,yy+7,bw,clamp(s,.8,1.5));
+  if(trainingMode)lessonPanel(xx,yy,bw,bh,s);
   const b0=yy+bh,btm=y+h-b0;
   if(tall){
     const deckH=touch?Math.min(btm-(h<570?34:51),Math.max(bottom,118)):0;
